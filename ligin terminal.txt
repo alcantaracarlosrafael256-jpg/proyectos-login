@@ -1,0 +1,225 @@
+import javax.swing.*;
+import java.awt.*;
+import java.sql.*;
+
+
+public class SistemaLogin extends JFrame {
+
+    static final String URL = "jdbc:mysql://localhost:3306/java_prueba?useSSL=false&serverTimezone=UTC";
+    static final String USER = "root";
+    static final String DB_PASSWORD = "admin";
+
+    public SistemaLogin() {
+        setTitle("Sistema de Acceso");
+        setSize(300, 200);
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setLocationRelativeTo(null);
+        setLayout(new GridLayout(3, 1, 10, 10));
+
+        JButton btnLogin = new JButton("Iniciar sesión");
+        JButton btnRegistro = new JButton("Registrar usuario");
+
+        add(new JLabel("Bienvenido", SwingConstants.CENTER));
+        add(btnLogin);
+        add(btnRegistro);
+
+        btnLogin.addActionListener(e -> new VentanaLogin());
+        btnRegistro.addActionListener(e -> new VentanaRegistro());
+    }
+
+    public static Connection getConexion() throws SQLException {
+        return DriverManager.getConnection(URL, USER, DB_PASSWORD);
+    }
+
+    public static void main(String[] args) {
+        new SistemaLogin().setVisible(true);
+    }
+}
+
+class VentanaLogin extends JFrame {
+
+    JTextField usuario;
+    JPasswordField password;
+
+    public VentanaLogin() {
+        setTitle("Iniciar sesión");
+        setSize(300, 180);
+        setLocationRelativeTo(null);
+        setLayout(new GridLayout(3, 2, 10, 10));
+
+        add(new JLabel("Usuario:"));
+        usuario = new JTextField();
+        add(usuario);
+
+        add(new JLabel("Contraseña:"));
+        password = new JPasswordField();
+        add(password);
+
+        JButton btn = new JButton("Entrar");
+        add(new JLabel());
+        add(btn);
+
+        btn.addActionListener(e -> login());
+
+        setVisible(true);
+    }
+
+    private void login() {
+        String user = usuario.getText();
+        String pass = new String(password.getPassword());
+
+        try (Connection conn = SistemaLogin.getConexion();
+             PreparedStatement stmt = conn.prepareStatement(
+                     "SELECT contrasena FROM usuarios WHERE usuario = ?")) {
+
+            stmt.setString(1, user);
+            ResultSet rs = stmt.executeQuery();
+
+            if (rs.next()) {
+                if (pass.equals(rs.getString("contrasena"))) {
+                    JOptionPane.showMessageDialog(this, "✅ Bienvenido " + user);
+                } else {
+                    JOptionPane.showMessageDialog(this, "❌ Contraseña incorrecta");
+                }
+            } else {
+                JOptionPane.showMessageDialog(this, "❌ Usuario no existe");
+            }
+
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
+        }
+    }
+}
+
+// 📝 VENTANA REGISTRO
+class VentanaRegistro extends JFrame {
+
+   import java.sql.*;
+import java.util.Scanner;
+
+public class db_Conection {
+
+    private static final String URL = "jdbc:mysql://localhost:3306/java_prueba?useSSL=false&serverTimezone=UTC";
+    private static final String USER = "root";
+    private static final String PASSWORD = "admin";
+
+    public static void main(String[] args) {
+
+        if (!conectar()) {
+            System.out.println("❌ No se pudo iniciar el sistema");
+            return;
+        }
+
+        ejecutarMenu();
+    }
+
+
+    private static boolean conectar() {
+        try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD)) {
+            System.out.println("✅ Conexión establecida");
+            return true;
+        } catch (SQLException e) {
+            System.out.println("Error: " + e.getMessage());
+            return false;
+        }
+    }
+
+
+    private static void ejecutarMenu() {
+        Scanner input = new Scanner(System.in);
+        String opcion;
+
+        do {
+            System.out.println("\n===== SISTEMA =====");
+            System.out.println("1 -> Registrar");
+            System.out.println("2 -> Inicio");
+            System.out.println("3 -> Salir");
+            System.out.print("Seleccione: ");
+
+            opcion = input.nextLine();
+
+            switch (opcion) {
+                case "1":
+                    crearUsuario(input);
+                    break;
+                case "2":
+                    iniciarSesion(input);
+                    break;
+                case "3":
+                    System.out.println("👋 Hasta luego");
+                    break;
+                default:
+                    System.out.println("⚠️ Opción inválida");
+            }
+
+        } while (!opcion.equals("3"));
+
+        input.close();
+    }
+
+
+    private static void crearUsuario(Scanner input) {
+
+        String user = pedirDato(input, "Usuario");
+        String pass = pedirDato(input, "Contraseña");
+
+        if (user.isEmpty() || pass.isEmpty()) {
+            System.out.println("❌ Datos inválidos");
+            return;
+        }
+
+        String sql = "INSERT INTO usuarios (usuario, contrasena) VALUES (?, ?)";
+
+        try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setString(1, user);
+            ps.setString(2, pass);
+            ps.executeUpdate();
+
+            System.out.println("✅ Registro exitoso");
+
+        } catch (SQLIntegrityConstraintViolationException e) {
+            System.out.println("❌ Usuario ya existe");
+        } catch (SQLException e) {
+            System.out.println("Error BD: " + e.getMessage());
+        }
+    }
+
+
+    private static void iniciarSesion(Scanner input) {
+
+        String user = pedirDato(input, "Usuario");
+        String pass = pedirDato(input, "Contraseña");
+
+        String sql = "SELECT contrasena FROM usuarios WHERE usuario = ?";
+
+        try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setString(1, user);
+            ResultSet rs = ps.executeQuery();
+
+            if (!rs.next()) {
+                System.out.println("❌ Usuario no encontrado");
+                return;
+            }
+
+            String passDB = rs.getString("contrasena");
+
+            if (pass.equals(passDB)) {
+                System.out.println("✅ Bienvenido " + user);
+            } else {
+                System.out.println("❌ Contraseña incorrecta");
+            }
+
+        } catch (SQLException e) {
+            System.out.println("Error BD: " + e.getMessage());
+        }
+    }
+
+    private static String pedirDato(Scanner input, String mensaje) {
+        System.out.print(mensaje + ": ");
+        return input.nextLine().trim();
+    }
+}
